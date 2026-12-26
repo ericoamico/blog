@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
+import { EmailQueueService } from '../email-queue/email-queue.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
@@ -30,14 +31,21 @@ export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly passwordHasher: PasswordHasher,
+    private readonly emails: EmailQueueService,
   ) {}
 
   async create({ password, ...data }: CreateUserDto) {
     const passwordHash = await this.passwordHasher.hash(password);
-    return this.prisma.user.create({
+    const user = await this.prisma.user.create({
       data: { ...data, passwordHash },
       select: userFields,
     });
+    await this.emails.publish({
+      type: 'user.created',
+      to: { email: user.email, name: user.name },
+      data: { username: user.username },
+    });
+    return user;
   }
 
   findAll() {

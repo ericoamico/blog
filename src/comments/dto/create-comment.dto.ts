@@ -1,4 +1,10 @@
-import { IsInt, IsPositive, IsString, Length } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  IsPositive,
+  IsString,
+  Length,
+} from 'class-validator';
 
 export class CreateCommentDto {
   @IsString()
@@ -8,4 +14,10 @@ export class CreateCommentDto {
   @IsInt()
   @IsPositive()
   postId: number;
+
+  /** The comment being answered, on the same post. */
+  @IsOptional()
+  @IsInt()
+  @IsPositive()
+  parentId?: number | null;
 }

@@ -8,15 +8,29 @@ datasource db {
 }
 
 model User {
-  id           Int       @id @default(autoincrement())
-  email        String    @unique
-  username     String    @unique
+  id           Int         @id @default(autoincrement())
+  email        String      @unique
+  username     String      @unique
   name         String
   passwordHash String
-  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  createdAt    DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime    @updatedAt @db.Timestamptz(3)
   posts        Post[]
   comments     Comment[]
+  magicLinks   MagicLink[]
+}
+
+/// A sign-in link sent by email. Deleted when used.
+model MagicLink {
+  /// SHA-256 of the token, which exists only in the email.
+  tokenHash String   @id
+  email     String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model Post {
@@ -35,15 +49,20 @@ model Post {
 }
 
 model Comment {
-  id        Int      @id @default(autoincrement())
+  id        Int       @id @default(autoincrement())
   content   String
-  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
   postId    Int
-  author    User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Restrict)
   authorId  Int
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  /// The comment this one answers. Its replies outlive it, as plain comments.
+  parent    Comment?  @relation("Replies", fields: [parentId], references: [id], onDelete: SetNull)
+  parentId  Int?
+  replies   Comment[] @relation("Replies")
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
 
   @@index([postId])
+  @@index([parentId])
   @@index([authorId])
 }
