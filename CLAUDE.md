@@ -30,6 +30,30 @@ A blog API on NestJS 12 with the Express adapter. `AppModule` imports one module
 
 Vitest globals (`describe`, `it`, `expect`, `vi`) are enabled; specs don't import them.
 
+## Front end
+
+The React front end lives in `../front-blog` (its own Git repository, run with Bun; see its `README.md`). It is served at `blog.tempsharing.com.br` and calls this API at `blog-api.tempsharing.com.br`.
+
+**When a change here affects what the API accepts or returns, apply it in the front end too, in the same task**, without waiting to be asked. A change with no effect on the API's contract needs nothing there.
+
+- `src/types.ts` mirrors the response shapes; update it with any field change.
+- `server/api.ts` proxies `/api/*` and only lets through the routes in `ALLOWED`. A new route is a 404 in the browser until it is added there.
+- `/api/session` in the same file wraps `POST /auth/sign-in` and `GET /auth/me`, and keeps `accessToken` in an HttpOnly cookie.
+- `src/api.ts` turns HTTP statuses into messages in Portuguese. Forms repeat the DTO limits (lengths, username pattern): keep both in step.
+- `server/pages.ts` and `server/feeds.ts` also read `/posts`.
+- Check it with `bun run typecheck` and `bun test` in `../front-blog`.
+
+The two are committed and deployed separately, and only when the user asks. Deploy the API first when the front end needs something new from it. When removing or renaming something the front end uses, deploy a front end that no longer needs it first.
+
+Both run on Hyze Cloud. **`hyze deploy` picks the app from the `.hyzerc.json` of the current directory, not of the path it is given**, so `hyze deploy ../front-blog` from here would replace the API with the front end. Always enter each directory:
+
+```bash
+(cd /home/super/blog && hyze status && hyze deploy .)         # API: app "blog"
+(cd /home/super/front-blog && hyze status && hyze deploy .)   # front end: app "blog-front"
+```
+
+`.hyzerc.json` is not committed; on a fresh clone, run `hyze link <appId>` in each (`hyze projects` lists the ids). A deploy does not migrate the database: when there is a new migration, run it on production first (see Prisma).
+
 ## Neon
 
 The app is linked to Neon project `withered-rice-89512135` in organization `org-silent-dew-52975758` (`.neon`, gitignored). `neon.ts` declares the Neon services and branch policy; `neon config plan` previews changes to it and `neon deploy` applies them.
