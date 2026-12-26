@@ -5,6 +5,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { UsersModule } from '../users/users.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { MagicLinkService } from './magic-link.service.js';
 import { JwtAuth } from './jwt-auth.provider.js';
 
 @Module({
@@ -25,6 +26,6 @@ import { JwtAuth } from './jwt-auth.provider.js';
     UsersModule,
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtAuth],
+  providers: [AuthService, MagicLinkService, JwtAuth],
 })
 export class AuthModule {}

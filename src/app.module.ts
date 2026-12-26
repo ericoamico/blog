@@ -5,6 +5,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { PrismaExceptionFilter } from './prisma/prisma-exception.filter.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { EmailQueueModule } from './email-queue/email-queue.module.js';
 import { UsersModule } from './users/users.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { PostsModule } from './posts/posts.module.js';
@@ -14,6 +15,7 @@ import { CommentsModule } from './comments/comments.module.js';
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
+    EmailQueueModule,
     UsersModule,
     AuthModule,
     PostsModule,

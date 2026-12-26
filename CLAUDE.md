@@ -28,6 +28,10 @@ A blog API on NestJS 12 with the Express adapter. `AppModule` imports one module
 - `AppModule` registers a global `ValidationPipe` (class-validator DTOs, unknown fields stripped) and `PrismaExceptionFilter`, which turns unique and foreign key violations into 409 and missing records into 404. Services don't need to catch those.
 - Deleting a post deletes its comments. Deleting a user who has posts or comments is refused.
 
+- A comment's optional `parentId` is the comment it answers, on the same post. Deleting a comment keeps its answers, with `parentId` null.
+- `POST /auth/magic-link` always answers 202, and `POST /auth/magic-link/sign-in` trades the emailed token for a bearer token. Tokens are stored hashed, last 15 minutes and work once.
+- Emails go through `EmailQueueService.publish()`, which never throws. Without `EMAIL_QUEUE_URL` it does nothing.
+
 Vitest globals (`describe`, `it`, `expect`, `vi`) are enabled; specs don't import them.
 
 ## Front end
@@ -38,7 +42,7 @@ The React front end lives in `../front-blog` (its own Git repository, run with B
 
 - `src/types.ts` mirrors the response shapes; update it with any field change.
 - `server/api.ts` proxies `/api/*` and only lets through the routes in `ALLOWED`. A new route is a 404 in the browser until it is added there.
-- `/api/session` in the same file wraps `POST /auth/sign-in` and `GET /auth/me`, and keeps `accessToken` in an HttpOnly cookie.
+- `/api/session` in the same file wraps `POST /auth/sign-in` and `GET /auth/me`, and `/api/session/magic-link` wraps `POST /auth/magic-link/sign-in`, and they keep `accessToken` in an HttpOnly cookie.
 - `src/api.ts` turns HTTP statuses into messages in Portuguese. Forms repeat the DTO limits (lengths, username pattern): keep both in step.
 - `server/pages.ts` and `server/feeds.ts` also read `/posts`.
 - Check it with `bun run typecheck` and `bun test` in `../front-blog`.
@@ -53,6 +57,10 @@ Both run on Hyze Cloud. **`hyze deploy` picks the app from the `.hyzerc.json` of
 ```
 
 `.hyzerc.json` is not committed; on a fresh clone, run `hyze link <appId>` in each (`hyze projects` lists the ids). A deploy does not migrate the database: when there is a new migration, run it on production first (see Prisma).
+
+## Email job
+
+`../blog-email-jobs` reads the SQS queue and sends the emails. `src/email-queue/email-message.ts` mirrors its `src/messages.ts`: change both in the same task, and deploy the job first when adding a message type or field. Publishing needs `EMAIL_QUEUE_URL`, `AWS_REGION`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` (see its `README.md`).
 
 ## Neon
 
